@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AI Resume Builder — Demo</title>
+
+  <!-- Tailwind CDN for quick prototyping -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    /* Extra custom styles and transitions */
+    :root {
+      --surface: rgba(255,255,255,0.06);
+      --surface-dark: rgba(10,10,10,0.6);
+    }
+
+    .card-animate {
+      transition: all .28s cubic-bezier(.2,.9,.2,1);
+      will-change: opacity, transform, height;
+      overflow: hidden;
+    }
+
+    .collapsible-body-enter {
+      opacity: 0;
+      height: 0;
+      transform: translateY(-4px);
+    }
+    .collapsible-body-enter-active {
+      opacity: 1;
+      height: auto;
+      transform: translateY(0);
+    }
+    .collapsible-body-exit {
+      opacity: 1;
+      height: auto;
+    }
+    .collapsible-body-exit-active {
+      opacity: 0;
+      height: 0;
+      transform: translateY(-4px);
+    }
+
+    /* Loading spinner */
+    .spin {
+      border-radius: 9999px;
+      border-style: solid;
+      border-width: 4px;
+      border-color: transparent;
+      border-top-color: #6366f1; /* indigo-500 */
+      width: 40px;
+      height: 40px;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Print styles */
+    @media print {
+      body { background: white !important; color: #111 !important }
+      .no-print, header, footer, aside { display: none !important }
+      main { width: 100% !important }
+      .bg-white-6 { background: transparent !important }
+    }
+
+    /* small helpers for "motion" */
+    .fadeUp { transform: translateY(8px); opacity: 0; transition: transform .32s ease, opacity .32s ease; }
+    .fadeUp.in { transform: translateY(0); opacity: 1; }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-b from-gray-900 via-[#0f172a] to-black text-slate-200 antialiased">
+
+  <div class="max-w-7xl mx-auto p-6">
+
+    <!-- Header -->
+    <header class="flex items-center justify-between mb-6 no-print">
+      <div class="flex items-center gap-4">
+        <div class="bg-indigo-500 rounded-lg p-2 shadow-lg">
+          <!-- Sparkles Icon (heroicons simplified) -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M5 12l2 2 4-4M19 12l-2 2-4-4"/></svg>
+        </div>
+        <div>
+          <h1 class="text-2xl font-bold tracking-tight">AI Resume Builder</h1>
+          <p class="text-sm text-slate-400 mt-0.5">Futuristic, minimal, and responsive — edit on the left, preview on the right.</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button id="printBtn" title="Print" class="inline-flex items-center gap-2 px-3 py-2 rounded-md shadow-sm text-sm font-medium bg-indigo-600 hover:bg-indigo-500 text-white no-print">
+          <!-- Printer icon -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M6 9V3h12v6M6 14h12v7H6z"/></svg>
+          Print
+        </button>
+
+        <button id="hintBtn" title="How it works" class="inline-flex items-center gap-2 px-3 py-2 rounded-md shadow-sm text-sm font-medium bg-white/6 text-indigo-200 no-print">
+          How it works
+        </button>
+      </div>
+    </header>
+
+    <!-- Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Controls (left) -->
+      <aside class="lg:col-span-1 space-y-4">
+
+        <!-- SectionCard component replicated -->
+        <!-- Personal Information -->
+        <div class="bg-surface/60 dark:bg-surface-dark/60 backdrop-blur rounded-2xl p-4 shadow-md border border-white/6 card-animate">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg bg-indigo-600/10 flex items-center justify-center">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="#c7d2fe"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg>
+              </div>
+              <h3 class="text-base font-semibold">Personal Information</h3>
+            </div>
+            <div class="text-indigo-400 font-bold">−</div>
+          </div>
+
+          <div class="mt-3 space-y-3">
+            <label class="block text-sm text-slate-300">Full name</label>
+            <input id="name" placeholder="Your full name" class="w-full bg-transparent border border-white/6 rounded-md px-3 py-2 text-slate-100 placeholder:text-slate-500" />
+
+            <label class="block text-sm text-slate-300">Title</label>
+            <input id="title" placeholder="e.g., Senior Frontend Engineer" class="w-full bg-transparent border border-white/6 rounded-md px-3 py-2 text-slate-100" />
+
+            <div class="grid grid-cols-2 gap-2">
+              <input id="email" placeholder="email" class="bg-transparent border border-white/6 rounded-md px-3 py-2 text-slate-100" />
+              <input id="phone" placeholder="phone" class="bg-transparent border border-white/6 rounded-md px-3 py-2 text-slate-100" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <input id="location" placeholder="location" class="bg-transparent border border-white/6 rounded-md px-3 py-2 text-slate-100" />
+              <input id="linkedin" placeholder="linkedin" class="bg-transparent border border-white/6 rounded-md px-3 py-2 text-slate-100" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Professional Summary -->
+        <div class="bg-surface/60 rounded-2xl p-4 shadow-md border border-white/6 card-animate">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg bg-indigo-600/10 flex items-center justify-center">
+                <svg class="w-5 h-5"><circle cx="12" cy="12" r="8" stroke="#c7d2fe" stroke-width="1.5" fill="none"/></svg>
+              </div>
+              <h3 class="text-base font-semibold">Professional Summary</h3>
+            </div>
+            <div class="text-indigo-400 font-bold">+</div>
+          </div>
+
+          <div class="mt-3">
+            <textarea id="summary" rows="5" placeholder="Write a short summary" class="w-full bg-transparent border border-white/6 rounded-md px-3 py-2 text-slate-100 placeholder:text-slate-500 resize-none"></textarea>
+            <div class="flex gap-2 mt-3">
+              <button id="enhanceSummary" class="inline-flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium bg-indigo-600 text-white">✨ Enhance</button>
+              <button id="clearSummary" class="inline-flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium bg-white/6 text-slate-200">Clear</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Work Experience -->
+        <div class="bg-surface/60 rounded-2xl p-4 shadow-md border border-white/6 card-animate">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg bg-indigo-600/10 flex items-center justify-center">
+                <svg class="w-5 h-5"><path d="M3 12h18" stroke="#c7d2fe" stroke-width="1.5" fill="none"/></svg>
+              </div>
+              <h3 class="text-base font-semibold">Work Experience</h3>
+            </div>
+            <div class="text-indigo-400 font-bold">+</div>
+          </div>
+
+          <div class="mt-3 space-y-2">
+            <input id="workTitle" placeholder="Job Title" class="w-full bg-transparent border border-white/6 rounded-md px-3 py-2 text-slate-100" />
+            <input id="workCompany" placeholder="Company" class="w-full bg-transparent border border-white/6 rounded-md px-3 py-2 text-slate-100" />
+            <div class="grid grid-cols-2 gap-2">
+              <input id="workStart" placeholder="Start" class="bg-transparent border border-white/6 rounded-md px-3 py-2 text-slate-100" />
+              <input id="workEnd" placeholder="End" class="bg-transparent border border-white/6 rounded-md px-3 py-2 text-slate-100" />
+            </div>
+            <textarea id="workDesc" placeholder="Description" rows="3" class="w-full bg-transparent border border-white/6 rounded-md px-3 py-2 text-slate-100"></textarea>
+
+            <div class="flex gap-2">
+              <button id="addWork" class="inline-flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium bg-indigo-600 text-white">Add</button>
+              <button id="enhanceWorkDesc" class="inline-flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium bg-white/6 text-slate-200">✨ Enhance desc</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Education -->
+        <div class="bg-surface/60 rounded-2xl p-4 shadow-md border border-white/6 card-animate">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg bg-indigo-600/10 flex items-center justify-center">
+                <svg class="w-5 h-5"><rect x="4" y="6" width="16" height="12" stroke="#c7d2fe" stroke-width="1.5" fill="none"/></svg>
+              </div>
+              <h3 class="text-base font-semibold">Education</h3>
+            </div>
+            <div class="text-indigo-400 font-bold">+</div>
+          </div>
+
+          <div class="mt-3 space-y-2">
+            <input id="eduDegree" placeholder="Degree" class="w-full bg-transparent border border-white/6 rounded-md px-3 py-2 text-slate-100" />
+            <input id="eduSchool" placeholder="School" class="w-full bg-transparent border border-white/6 rounded-md px-3 py-2 text-slate-100 mt-2" />
+            <div class="grid grid-cols-2 gap-2 mt-2">
+              <input id="eduStart" placeholder="Start" class="bg-transparent border border-white/6 rounded-md px-3 py-2 text-slate-100" />
+              <input id="eduEnd" placeholder="End" class="bg-transparent border border-white/6 rounded-md px-3 py-2 text-slate-100" />
+            </div>
+            <div class="mt-3">
+              <button id="addEdu" class="inline-flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium bg-indigo-600 text-white">Add Education</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Skills -->
+        <div class="bg-surface/60 rounded-2xl p-4 shadow-md border border-white/6 card-animate">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-lg bg-indigo-600/10 flex items-center justify-center">
+                <svg class="w-5 h-5"><path d="M6 12h12" stroke="#c7d2fe" stroke-width="1.5" fill="none"/></svg>
+              </div>
+              <h3 class="text-base font-semibold">Skills</h3>
+            </div>
+            <div class="text-indigo-400 font-bold">+</div>
+          </div>
+
+          <div class="mt-3">
+            <div class="flex gap-2">
+              <input id="skillInput" placeholder="e.g., JavaScript" class="flex-1 bg-transparent border border-white/6 rounded-md px-3 py-2 text-slate-100" />
+              <button id="addSkill" class="inline-flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium bg-indigo-600 text-white">Add</button>
+            </div>
+
+            <div id="skillsWrap" class="flex flex-wrap gap-2 mt-3"></div>
+          </div>
+        </div>
+
+        <div class="text-xs text-slate-400 mt-2">Tip: Changes update live — print using the Print button for a clean PDF export.</div>
+      </aside>
+
+      <!-- Preview (right) -->
+      <main class="lg:col-span-2">
+        <div id="previewCard" class="bg-white/6 p-6 rounded-2xl shadow-2xl border border-white/6 fadeUp">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+              <h2 id="pvName" class="text-2xl md:text-3xl font-bold text-white">Your Name</h2>
+              <div id="pvTitle" class="text-indigo-300 mt-1">Professional Title</div>
+            </div>
+            <div class="text-sm text-slate-300 flex gap-4 flex-wrap">
+              <div id="pvEmail">you@example.com</div>
+              <div id="pvPhone">(123) 456-7890</div>
+              <div id="pvLocation">City, Country</div>
+              <div id="pvLinkedIn">linkedin.com/in/you</div>
+            </div>
+          </div>
+
+          <hr class="my-4 border-white/6" />
+
+          <section>
+            <h3 class="font-semibold text-slate-200">Professional Summary</h3>
+            <p id="pvSummary" class="mt-2 text-slate-300 leading-relaxed whitespace-pre-line">A concise professional summary — use AI ✨ to sharpen it.</p>
+          </section>
+
+          <section class="mt-6">
+            <h3 class="font-semibold text-slate-200">Work Experience</h3>
+            <div id="pvWork" class="space-y-4 mt-3">
+              <div class="text-slate-400">No work entries yet — add one on the left.</div>
+            </div>
+          </section>
+
+          <section class="mt-6">
+            <h3 class="font-semibold text-slate-200">Education</h3>
+            <div id="pvEdu" class="space-y-3 mt-3">
+              <div class="text-slate-400">No education added yet.</div>
+            </div>
+          </section>
+
+          <section class="mt-6">
+            <h3 class="font-semibold text-slate-200">Skills</h3>
+            <div id="pvSkills" class="flex flex-wrap gap-2 mt-3">
+              <div class="text-slate-400">Add skills to show up here.</div>
+            </div>
+          </section>
+
+          <div class="mt-6 flex justify-end gap-2">
+            <button id="exportBtn" class="inline-flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium bg-white/6">Export</button>
+            <button id="printBtn2" class="inline-flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium bg-indigo-600 text-white no-print">Print / Download</button>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- Loading modal -->
+    <div id="loadingModal" class="fixed inset-0 z-40 flex items-center justify-center hidden">
+      <div class="absolute inset-0 bg-black/50"></div>
+      <div class="relative z-50 bg-white dark:bg-gray-900 rounded-2xl p-6 shadow-2xl w-[min(92%,720px)]">
+        <div class="flex items-center gap-4">
+          <div class="spin"></div>
+          <div>
+            <h4 class="font-semibold">AI is enhancing…</h4>
+            <p class="text-sm text-slate-400">This demo runs a simulated enhancement. Replace with a secure backend call for real AI output.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Message modal -->
+    <div id="messageModal" class="fixed inset-0 z-40 flex items-center justify-center hidden">
+      <div class="absolute inset-0 bg-black/50" onclick="closeMessage()"></div>
+      <div class="relative z-50 bg-white dark:bg-gray-900 rounded-2xl p-6 shadow-2xl w-[min(92%,420px)]">
+        <div id="messageContent">
+          <h3 id="msgTitle" class="text-lg font-bold">Title</h3>
+          <p id="msgBody" class="mt-2 text-slate-400">Body</p>
+          <div class="mt-4 text-right">
+            <button onclick="closeMessage()" class="px-4 py-2 bg-indigo-600 text-white rounded-md">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="mt-8 text-center text-xs text-slate-500 no-print">Built with ❤️ — prototype UI. For production: separate files, server-side AI proxy, tests, and accessibility audit.</footer>
+  </div>
+
+  <script>
+    // ---------- Simple state & helpers ----------
+    const LS_KEY = 'ai-resume-data-v1';
+    let state = {
+      personal: {
+        name: 'Your Name',
+        title: 'Professional Title',
+        email: 'you@example.com',
+        phone: '(123) 456-7890',
+        location: 'City, Country',
+        linkedin: 'linkedin.com/in/you',
+      },
+      summary: 'A concise professional summary — use AI ✨ to sharpen it.',
+      work: [],
+      education: [],
+      skills: []
+    };
+
+    // try load from localStorage
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (raw) state = JSON.parse(raw);
+    } catch(e){ console.warn('ls load error', e) }
+
+    // debounce save
+    let saveTimer = null;
+    function scheduleSave() {
+      if (saveTimer) clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        localStorage.setItem(LS_KEY, JSON.stringify(state));
+      }, 220);
+    }
+
+    // query helpers
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+    // UI elements
+    const inputs = {
+      name: $('#name'),
+      title: $('#title'),
+      email: $('#email'),
+      phone: $('#phone'),
+      location: $('#location'),
+      linkedin: $('#linkedin'),
+      summary: $('#summary'),
+      workTitle: $('#workTitle'),
+      workCompany: $('#workCompany'),
+      workStart: $('#workStart'),
+      workEnd: $('#workEnd'),
+      workDesc: $('#workDesc'),
+      eduDegree: $('#eduDegree'),
+      eduSchool: $('#eduSchool'),
+      eduStart: $('#eduStart'),
+      eduEnd: $('#eduEnd'),
+      skillInput: $('#skillInput')
+    };
+
+    // preview elements
+    const pv = {
+      name: $('#pvName'),
+      title: $('#pvTitle'),
+      email: $('#pvEmail'),
+      phone: $('#pvPhone'),
+      location: $('#pvLocation'),
+      linkedin: $('#pvLinkedIn'),
+      summary: $('#pvSummary'),
+      work: $('#pvWork'),
+      edu: $('#pvEdu'),
+      skills: $('#pvSkills')
+    };
+
+    // message modal functions
+    function showMessage(title, body){
+      $('#msgTitle').textContent = title;
+      $('#msgBody').textContent = body;
+      $('#messageModal').classList.remove('hidden');
+    }
+    function closeMessage(){
+      $('#messageModal').classList.add('hidden');
+    }
+
+    // loading modal
+    function setLoading(on) {
+      const el = $('#loadingModal');
+      if (on) el.classList.remove('hidden'); else el.classList.add('hidden');
+    }
+
+    // ---------- render function ----------
+    function renderAll(){
+      // personal
+      inputs.name.value = state.personal.name || '';
+      inputs.title.value = state.personal.title || '';
+      inputs.email.value = state.personal.email || '';
+      inputs.phone.value = state.personal.phone || '';
+      inputs.location.value = state.personal.location || '';
+      inputs.linkedin.value = state.personal.linkedin || '';
+
+      pv.name.textContent = state.personal.name || 'Your Name';
+      pv.title.textContent = state.personal.title || 'Professional Title';
+      pv.email.textContent = state.personal.email || '';
+      pv.phone.textContent = state.personal.phone || '';
+      pv.location.textContent = state.personal.location || '';
+      pv.linkedin.textContent = state.personal.linkedin || '';
+
+      // summary
+      inputs.summary.value = state.summary || '';
+      pv.summary.textContent = state.summary || '';
+
+      // work
+      pv.work.innerHTML = '';
+      if (!state.work.length) {
+        pv.work.innerHTML = '<div class="text-slate-400">No work entries yet — add one on the left.</div>';
+      } else {
+        state.work.forEach((w, idx) => {
+          const div = document.createElement('div');
+          div.className = 'p-3 bg-white/4 rounded-lg';
+          div.innerHTML = `
+            <div class="flex justify-between items-start">
+              <div>
+                <div class="font-semibold text-white">${escapeHtml(w.title)}</div>
+                <div class="text-indigo-300 text-sm">${escapeHtml(w.company)}</div>
+              </div>
+              <div class="text-slate-300 text-sm">${escapeHtml(w.start)} — ${escapeHtml(w.end || 'Present')}</div>
+            </div>
+            <p class="mt-2 text-slate-200 text-sm whitespace-pre-line">${escapeHtml(w.description)}</p>
+          `;
+          pv.work.appendChild(div);
+        });
+      }
+
+      // education
+      pv.edu.innerHTML = '';
+      if (!state.education.length) {
+        pv.edu.innerHTML = '<div class="text-slate-400">No education added yet.</div>';
+      } else {
+        state.education.forEach((e) => {
+          const div = document.createElement('div');
+          div.className = 'p-3 bg-white/4 rounded-lg flex justify-between items-start';
+          div.innerHTML = `
+            <div>
+              <div class="font-semibold text-white">${escapeHtml(e.degree)}</div>
+              <div class="text-indigo-300 text-sm">${escapeHtml(e.school)}</div>
+            </div>
+            <div class="text-slate-300 text-sm">${escapeHtml(e.start)} — ${escapeHtml(e.end)}</div>
+          `;
+          pv.edu.appendChild(div);
+        });
+      }
+
+      // skills
+      pv.skills.innerHTML = '';
+      if (!state.skills.length) {
+        pv.skills.innerHTML = '<div class="text-slate-400">Add skills to show up here.</div>';
+      } else {
+        state.skills.forEach((s, i) => {
+          const span = document.createElement('span');
+          span.className = 'px-3 py-1 rounded-full bg-indigo-600/30 text-indigo-200 text-sm';
+          span.textContent = s;
+          pv.skills.appendChild(span);
+        });
+      }
+
+      // skills wrap (edit list)
+      const skWrap = $('#skillsWrap');
+      skWrap.innerHTML = '';
+      state.skills.forEach((s, i) => {
+        const tag = document.createElement('div');
+        tag.className = 'flex items-center gap-2 bg-white/6 px-3 py-1 rounded-full text-sm';
+        tag.innerHTML = `<span>${escapeHtml(s)}</span><button class="text-xs px-1 rounded bg-white/8 remove-skill" data-i="${i}">x</button>`;
+        skWrap.appendChild(tag);
+      });
+
+      // fade in preview
+      requestAnimationFrame(()=> $('#previewCard').classList.add('in'));
+      scheduleSave();
+    }
+
+    // helper to escape html
+    function escapeHtml(s=''){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    // ---------- actions ----------
+    // bind input updates
+    Object.keys(inputs).forEach(k => {
+      const el = inputs[k];
+      if (!el) return;
+      el.addEventListener('input', (e) => {
+        switch (k) {
+          case 'name': state.personal.name = e.target.value; break;
+          case 'title': state.personal.title = e.target.value; break;
+          case 'email': state.personal.email = e.target.value; break;
+          case 'phone': state.personal.phone = e.target.value; break;
+          case 'location': state.personal.location = e.target.value; break;
+          case 'linkedin': state.personal.linkedin = e.target.value; break;
+          case 'summary': state.summary = e.target.value; break;
+        }
+        renderAll();
+      });
+    });
+
+    // add work
+    $('#addWork').addEventListener('click', () => {
+      const title = inputs.workTitle.value.trim();
+      const company = inputs.workCompany.value.trim();
+      if (!title || !company) return showMessage('Missing fields', 'Job Title and Company are required.');
+      const job = {
+        title, company,
+        start: inputs.workStart.value.trim(),
+        end: inputs.workEnd.value.trim(),
+        description: inputs.workDesc.value.trim()
+      };
+      state.work.push(job);
+      // clear inputs
+      inputs.workTitle.value = inputs.workCompany.value = inputs.workStart.value = inputs.workEnd.value = inputs.workDesc.value = '';
+      renderAll();
+    });
+
+    // enhance work description (demo)
+    $('#enhanceWorkDesc').addEventListener('click', async () => {
+      const desc = inputs.workDesc.value || '';
+      try {
+        setLoading(true);
+        const enhanced = await enhanceWithAI(desc);
+        inputs.workDesc.value = enhanced;
+        showMessage('Enhanced', 'Work description enhanced (demo).');
+      } catch (err) {
+        showMessage('AI Error', String(err.message || err));
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    // add education
+    $('#addEdu').addEventListener('click', () => {
+      const degree = inputs.eduDegree.value.trim();
+      const school = inputs.eduSchool.value.trim();
+      if (!degree || !school) return showMessage('Missing fields', 'Degree and School are required.');
+      state.education.push({
+        degree, school,
+        start: inputs.eduStart.value.trim(),
+        end: inputs.eduEnd.value.trim()
+      });
+      inputs.eduDegree.value = inputs.eduSchool.value = inputs.eduStart.value = inputs.eduEnd.value = '';
+      renderAll();
+    });
+
+    // add skill
+    $('#addSkill').addEventListener('click', () => {
+      const s = inputs.skillInput.value.trim();
+      if (!s) return;
+      state.skills.push(s);
+      inputs.skillInput.value = '';
+      renderAll();
+    });
+
+    // delegate skill removal
+    document.addEventListener('click', (ev) => {
+      if (ev.target && ev.target.matches('.remove-skill')) {
+        const i = parseInt(ev.target.getAttribute('data-i'), 10);
+        if (!isNaN(i)) {
+          state.skills.splice(i, 1);
+          renderAll();
+        }
+      }
+    });
+
+    // clear summary
+    $('#clearSummary').addEventListener('click', () => {
+      state.summary = '';
+      renderAll();
+    });
+
+    // enhance summary
+    $('#enhanceSummary').addEventListener('click', async () => {
+      try {
+        setLoading(true);
+        const enhanced = await enhanceWithAI(state.summary || '');
+        state.summary = enhanced;
+        renderAll();
+        showMessage('Enhanced', 'Text has been enhanced by AI (demo).');
+      } catch (err) {
+        showMessage('AI Error', String(err.message || err));
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    // print/export
+    $('#printBtn').addEventListener('click', () => window.print());
+    $('#printBtn2').addEventListener('click', () => window.print());
+    $('#exportBtn').addEventListener('click', () => showMessage('Export', 'Use Print to export PDF with print-friendly styles.'));
+
+    // hint button
+    $('#hintBtn').addEventListener('click', () => showMessage('Hint', 'AI enhancement in this demo is simulated. For real AI, proxy requests via your server.'));
+
+    // message modal close
+    document.getElementById('messageModal').addEventListener('click', (e) => {
+      if (e.target === document.getElementById('messageModal')) closeMessage();
+    });
+
+    // ---------- simulated AI + retry with backoff ----------
+    async function retryWithBackoff(fn, maxRetries = 4, baseDelay = 800) {
+      let attempt = 0;
+      while (true) {
+        try {
+          return await fn();
+        } catch (err) {
+          attempt++;
+          // treat as retryable unless explicitly non-retryable
+          const retryable = attempt <= maxRetries;
+          if (!retryable) throw err;
+          const delay = baseDelay * Math.pow(2, attempt) + Math.random() * 300;
+          await new Promise(r => setTimeout(r, delay));
+        }
+      }
+    }
+
+    async function enhanceWithAI(text) {
+      if (!text || text.trim().length < 8) throw new Error('Please provide more text to enhance.');
+      // Simulated network call — replace with your server endpoint in production
+      setLoading(true);
+      try {
+        const simulatedCall = async () => {
+          await new Promise(r => setTimeout(r, 900 + Math.random() * 500));
+          // small demo transformation
+          return text.replace(/\s+/g, ' ').trim().replace(/manage(s)?/gi, 'led').replace(/responsible for/gi, 'owned');
+        };
+        const enhanced = await retryWithBackoff(simulatedCall, 3);
+        return enhanced;
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // ---------- small UI polish: collapse toggles (basic) ----------
+    // Make Section headers clickable to toggle content (left column)
+    document.querySelectorAll('aside > div').forEach(card => {
+      const header = card.querySelector(':scope > div:first-child');
+      // ignore first card (Personal) to behave open; others toggle
+      if (!header) return;
+      header.style.cursor = 'pointer';
+      const body = Array.from(card.children).slice(1).reduce((acc, el) => (acc ? acc + el.outerHTML : el.outerHTML), null);
+      header.addEventListener('click', () => {
+        // simple toggle: add/remove hidden class on card children after header
+        Array.from(card.children).slice(1).forEach(ch => ch.classList.toggle('hidden'));
+        // toggle sign
+        const sign = header.querySelector(':scope > div:last-child') || header.querySelector('.text-indigo-400');
+        if (sign) sign.textContent = sign.textContent === '+' ? '−' : '+';
+      });
+    });
+
+    // utility: escape on paste handling etc
+    function initDefaults(){
+      // small initial fill
+      renderAll();
+    }
+
+    // basic animation entrance
+    window.addEventListener('load', () => {
+      document.querySelectorAll('.fadeUp').forEach(el => setTimeout(()=>el.classList.add('in'), 80));
+    });
+
+    // initialize
+    initDefaults();
+
+    // keep preview card small animation (optional)
+    setTimeout(()=> $('#previewCard').classList.add('in'), 10);
+
+    // small helper: listen for storage changes in other tabs
+    window.addEventListener('storage', (e) => {
+      if (e.key === LS_KEY) {
+        try {
+          state = JSON.parse(e.newValue || '{}');
+          renderAll();
+        } catch {}
+      }
+    });
+
+    // Esc to close message
+    window.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') closeMessage();
+    });
+
+    // utility: make message close function accessible
+    window.closeMessage = closeMessage;
+
+    // show initial message if loaded blank (demo)
+    // if state is default and brand-new, leave as-is
+
+  </script>
+</body>
+</html>
